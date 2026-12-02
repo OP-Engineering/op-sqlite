@@ -220,6 +220,16 @@ describe("Queries tests", () => {
     await db.execute(`SELECT ?`, [true]);
   });
 
+  it("Binds whole numbers outside the 32-bit range as they are", async () => {
+    const ages = [2 ** 31, -(2 ** 31) - 1, 1764633600000, Number.MAX_SAFE_INTEGER];
+    for (const [id, age] of ages.entries()) {
+      await db.execute('INSERT INTO "User" (id, name, age) VALUES(?, ?, ?)', [id, "big", age]);
+    }
+
+    const res = await db.execute('SELECT age FROM "User" ORDER BY id');
+    expect(res.rows.map((row) => row.age)).toDeepEqual(ages);
+  });
+
   it("Insert and query with host objects", async () => {
     const id = chance.integer();
     const name = chance.name();

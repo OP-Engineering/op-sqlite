@@ -9,6 +9,7 @@
 #include "OPWorkerThread.hpp"
 #include <cstdio>
 #include <fstream>
+#include <limits>
 #include <sys/stat.h>
 #include <utility>
 
@@ -89,12 +90,17 @@ JSVariant to_variant(jsi::Runtime &rt, const jsi::Value &value) {
     // through to sqlite3_bind_double anyway, so it added a redundant cast
     // and comparison here for no behavioral difference.
     double doubleVal = value.asNumber();
-    int intVal = (int)doubleVal;
-    if (intVal == doubleVal) {
-      return JSVariant(intVal);
-    } else {
-      return JSVariant(doubleVal);
+    // Casting a double outside int's range (or NaN) to int is undefined
+    // behavior, so check the range first. Apple clang relies on it for x86_64
+    // and binds every whole number from 2^31 up as INT_MIN.
+    if (doubleVal >= std::numeric_limits<int>::min() &&
+        doubleVal <= std::numeric_limits<int>::max()) {
+      int intVal = static_cast<int>(doubleVal);
+      if (intVal == doubleVal) {
+        return JSVariant(intVal);
+      }
     }
+    return JSVariant(doubleVal);
   } else if (value.isString()) {
     std::string strVal = value.asString(rt).utf8(rt);
     return JSVariant(std::move(strVal));
