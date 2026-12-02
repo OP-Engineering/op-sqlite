@@ -1,4 +1,7 @@
 #include "OPWorkerThread.hpp"
+#if defined(__APPLE__)
+#include <pthread/qos.h>
+#endif
 
 namespace opsqlite {
 
@@ -52,6 +55,15 @@ void WorkerThread::queue_work(const std::function<void(void)> &task) {
 }
 
 void WorkerThread::do_work() {
+#if defined(__APPLE__)
+  // A std::thread on Apple platforms does not inherit the quality of service
+  // of the thread that created it, so this one ran at DEFAULT and, on a busy
+  // machine, shared the CPU with every other DEFAULT thread while JS waited
+  // on its queries. USER_INITIATED is the class for work the user is waiting
+  // on: below the UI and JS threads, above background work. Not UTILITY,
+  // which also throttles I/O.
+  pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0);
+#endif
   while (true) {
     std::function<void(void)> task;
 
