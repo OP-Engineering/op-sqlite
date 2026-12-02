@@ -12,8 +12,12 @@
 // RCTBridgeProxy implements `-(void *)runtime` directly (see
 // React/Base/RCTBridgeProxy.mm), so a lightweight duck-typed protocol
 // dodges the need to import either concrete, architecture-specific class.
+// The same goes for `jsCallInvoker`: React Native 0.89 dropped the
+// RCTBridge category that declared it (facebook/react-native#59319), but
+// RCTBridgeProxy still implements it.
 @protocol OPSQLiteRuntimeProvider <NSObject>
 - (void *)runtime;
+- (std::shared_ptr<facebook::react::CallInvoker>)jsCallInvoker;
 @end
 
 @interface OPSQLite () {
@@ -83,7 +87,7 @@ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
   }
 
   auto &runtime = *jsiRuntime;
-  auto callInvoker = _bridge.jsCallInvoker;
+  auto callInvoker = [(id<OPSQLiteRuntimeProvider>)_bridge jsCallInvoker];
 
   // Get appGroupID value from Info.plist using key "AppGroup"
   NSString *appGroupID =
