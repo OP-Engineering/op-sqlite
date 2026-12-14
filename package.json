@@ -138,6 +138,11 @@
     "jsSrcsDir": "src",
     "android": {
       "javaPackageName": "com.op.sqlite"
+    },
+    "ios": {
+      "modulesProvider": {
+        "OPSQLite": "OPSQLite"
+      }
     }
   },
   "create-react-native-library": {
