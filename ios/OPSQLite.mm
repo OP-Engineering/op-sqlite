@@ -1,38 +1,34 @@
 #import "OPSQLite.h"
 #import "../cpp/OPSqlite.hpp"
-#import <React/RCTBridge+Private.h>
+#import <OPSQLiteSpec/OPSQLiteSpec.h>
 #import <React/RCTLog.h>
 #import <React/RCTUtils.h>
-#import <ReactCommon/RCTTurboModule.h>
+#import <ReactCommon/RCTTurboModuleWithJSIBindings.h>
 #import <jsi/jsi.h>
 
-// RCTCxxBridge (the old-architecture class that exposed `.runtime`) no
-// longer ships as of React Native 0.87 — old architecture was removed and
-// `_bridge` is now an `RCTBridgeProxy` (an NSProxy) in bridgeless mode.
-// RCTBridgeProxy implements `-(void *)runtime` directly (see
-// React/Base/RCTBridgeProxy.mm), so a lightweight duck-typed protocol
-// dodges the need to import either concrete, architecture-specific class.
-// The same goes for `jsCallInvoker`: React Native 0.89 dropped the
-// RCTBridge category that declared it (facebook/react-native#59319), but
-// RCTBridgeProxy still implements it.
-@protocol OPSQLiteRuntimeProvider <NSObject>
-- (void *)runtime;
-- (std::shared_ptr<facebook::react::CallInvoker>)jsCallInvoker;
-@end
-
-@interface OPSQLite () {
+// OPSQLite is a TurboModule (rather than a legacy RCTBridgeModule) so React
+// Native can still create it once its legacy module interop is removed
+// (RCT_REMOVE_LEGACY_MODULE_INTEROP): codegenConfig.ios.modulesProvider in
+// package.json maps the module to this class, and getTurboModule: returns the
+// codegen'd JSI spec. RN hands us the runtime and call invoker through
+// installJSIBindingsWithRuntime:callInvoker:, which replaces reaching into
+// the bridge proxy for them.
+@interface OPSQLite () <NativeOPSQLiteSpec, RCTTurboModuleWithJSIBindings> {
   // This generation's liveness flag. Set by install(), consumed by
   // invalidate() -- kept as a plain ivar (not routed through the JS
   // runtime) because invalidate() runs with no Runtime reference at all,
   // and this module instance is itself per-generation: RN constructs a
   // fresh one for every new RCTInstance.
   std::shared_ptr<std::atomic<bool>> _generationAlive;
+  // Set by installJSIBindingsWithRuntime:callInvoker:, which RN calls on the
+  // JS thread right after creating this module and before JS can call any of
+  // its methods. Both outlive this module instance.
+  facebook::jsi::Runtime *_runtime;
+  std::shared_ptr<facebook::react::CallInvoker> _callInvoker;
 }
 @end
 
 @implementation OPSQLite
-
-@synthesize bridge = _bridge;
 
 RCT_EXPORT_MODULE()
 
@@ -40,7 +36,8 @@ RCT_EXPORT_MODULE()
   return YES;
 }
 
-- (NSDictionary *)constantsToExport {
+- (facebook::react::ModuleConstants<JS::NativeOPSQLite::Constants>)
+    constantsToExport {
   NSArray *libraryPaths = NSSearchPathForDirectoriesInDomains(
       NSLibraryDirectory, NSUserDomainMask, true);
   NSString *libraryPath = [libraryPaths objectAtIndex:0];
@@ -48,46 +45,32 @@ RCT_EXPORT_MODULE()
   NSArray *documentPaths = NSSearchPathForDirectoriesInDomains(
       NSDocumentDirectory, NSUserDomainMask, true);
   NSString *documentPath = [documentPaths objectAtIndex:0];
-  return
-      @{@"IOS_DOCUMENT_PATH" : documentPath, @"IOS_LIBRARY_PATH" : libraryPath};
+  return facebook::react::typedConstants<JS::NativeOPSQLite::Constants>(
+      {.IOS_DOCUMENT_PATH = documentPath, .IOS_LIBRARY_PATH = libraryPath});
 }
 
-- (NSDictionary *)getConstants {
+- (facebook::react::ModuleConstants<JS::NativeOPSQLite::Constants>)
+    getConstants {
   return [self constantsToExport];
 }
 
-RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
-  if (_bridge == nil) {
+- (void)installJSIBindingsWithRuntime:(facebook::jsi::Runtime &)runtime
+                          callInvoker:
+                              (const std::shared_ptr<facebook::react::CallInvoker>
+                                   &)callInvoker {
+  _runtime = &runtime;
+  _callInvoker = callInvoker;
+}
+
+- (NSNumber *)install {
+  if (_runtime == nullptr) {
+    RCTLogError(@"[OP-SQLITE] install() was called before React Native "
+                @"installed the module into its JS runtime");
     return @false;
   }
 
-  // `_bridge` is `RCTBridgeProxy` (an NSProxy) in bridgeless mode, which
-  // implements `-(void *)runtime` directly (React/Base/RCTBridgeProxy.mm;
-  // confirmed present in the compiled binary via `nm`). Both
-  // `-respondsToSelector:` and `-methodSignatureForSelector:` return false
-  // negatives for this method on this NSProxy subclass — its forwarding
-  // machinery only accounts for selectors it dynamically forwards, not the
-  // ones it implements directly — so introspecting for support isn't
-  // reliable here. Since old architecture is fully removed as of RN 0.87,
-  // `_bridge` is always an RCTBridgeProxy; call `-runtime` directly and
-  // guard with an exception handler instead, in case that ever changes.
-  facebook::jsi::Runtime *jsiRuntime = nullptr;
-  @try {
-    id<OPSQLiteRuntimeProvider> runtimeProvider =
-        (id<OPSQLiteRuntimeProvider>)_bridge;
-    jsiRuntime = (facebook::jsi::Runtime *)[runtimeProvider runtime];
-  } @catch (NSException *exception) {
-    RCTLogError(
-        @"[OP-SQLITE] Failed to obtain the JSI runtime from the bridge: %@",
-        exception);
-    return @false;
-  }
-  if (jsiRuntime == nil) {
-    return @false;
-  }
-
-  auto &runtime = *jsiRuntime;
-  auto callInvoker = [(id<OPSQLiteRuntimeProvider>)_bridge jsCallInvoker];
+  auto &runtime = *_runtime;
+  auto callInvoker = _callInvoker;
 
   // Get appGroupID value from Info.plist using key "AppGroup"
   NSString *appGroupID =
@@ -133,8 +116,8 @@ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
   return @true;
 }
 
-RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(getDylibPath : (
-    NSString *)bundleId andResource : (NSString *)resourceName) {
+- (NSString *)getDylibPath:(NSString *)bundleId
+              resourceName:(NSString *)resourceName {
   NSString *bundle_path = [[[NSBundle mainBundle] privateFrameworksPath]
       stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.framework",
                                                                 resourceName]];
@@ -143,13 +126,14 @@ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(getDylibPath : (
   return path;
 }
 
-RCT_EXPORT_METHOD(moveAssetsDatabase : (NSDictionary *)args resolve : (
-    RCTPromiseResolveBlock)resolve reject : (RCTPromiseRejectBlock)reject) {
+- (void)moveAssetsDatabase:(JS::NativeOPSQLite::SpecMoveAssetsDatabaseArgs &)args
+                   resolve:(RCTPromiseResolveBlock)resolve
+                    reject:(RCTPromiseRejectBlock)reject {
   NSString *documentPath = [NSSearchPathForDirectoriesInDomains(
       NSLibraryDirectory, NSUserDomainMask, true) objectAtIndex:0];
 
-  NSString *filename = args[@"filename"];
-  BOOL overwrite = [args[@"overwrite"] boolValue];
+  NSString *filename = args.filename();
+  BOOL overwrite = args.overwrite().value_or(false);
 
   NSString *sourcePath = [[NSBundle mainBundle] pathForResource:filename
                                                          ofType:nil];
@@ -186,6 +170,11 @@ RCT_EXPORT_METHOD(moveAssetsDatabase : (NSDictionary *)args resolve : (
 - (void)invalidate {
   opsqlite::invalidate(_generationAlive);
   _generationAlive = nullptr;
+}
+
+- (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
+    (const facebook::react::ObjCTurboModule::InitParams &)params {
+  return std::make_shared<facebook::react::NativeOPSQLiteSpecJSI>(params);
 }
 
 + (void)expoUpdatesWorkaround {

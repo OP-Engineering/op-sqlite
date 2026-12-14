@@ -85,9 +85,9 @@
     "oxfmt": "^0.68.0",
     "oxlint": "^1.83.0",
     "oxlint-tsgolint": "^7.0.2001",
-    "react": "19.2.3",
-    "react-native": "0.87.0",
-    "react-native-builder-bob": "^0.40.15",
+    "react": "19.3.0",
+    "react-native": "0.89.0",
+    "react-native-builder-bob": "^0.44.1",
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
@@ -138,6 +138,11 @@
     "jsSrcsDir": "src",
     "android": {
       "javaPackageName": "com.op.sqlite"
+    },
+    "ios": {
+      "modulesProvider": {
+        "OPSQLite": "OPSQLite"
+      }
     }
   },
   "create-react-native-library": {
