@@ -19,9 +19,11 @@ class OPSQLiteBridge {
     private external fun clearStateNativeJsi(handle: Long)
 
     fun install(context: ReactContext): Long {
+        // Straight from the context rather than through catalystInstance,
+        // which is legacy-architecture API that throws once React Native
+        // strips it (bridgeless only implements it as a compatibility shim).
         val jsContextPointer = context.javaScriptContextHolder!!.get()
-        val jsCallInvokerHolder =
-            context.catalystInstance.jsCallInvokerHolder as CallInvokerHolderImpl
+        val jsCallInvokerHolder = context.jsCallInvokerHolder as CallInvokerHolderImpl
         // Trick to get the base database path
         val dbPath =
             context.getDatabasePath("defaultDatabase").absolutePath.replace("defaultDatabase", "")

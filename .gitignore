@@ -105,5 +105,6 @@ Package.resolved
 # Leftover temp file if `react-native spm scaffold`/`read-podspec.js` gets
 # interrupted mid-run before its own cleanup step
 .spm-scaffold-*
-# Simulator log written by scripts/test-ios.sh
+# Device logs written by scripts/test-ios.sh and scripts/test-android.sh
 example/ios-sim-log.txt
+example/android-logcat.txt
