@@ -1,13 +1,12 @@
 diff --git a/node_modules/react-native-safe-area-context/Package.swift b/node_modules/react-native-safe-area-context/Package.swift
-new file mode 100644
-index 0000000..9747084
---- /dev/null
+index 5ed439f..befbfac 100644
+--- a/node_modules/react-native-safe-area-context/Package.swift
 +++ b/node_modules/react-native-safe-area-context/Package.swift
-@@ -0,0 +1,73 @@
-+// swift-tools-version: 6.0
+@@ -1,15 +1,23 @@
+ // swift-tools-version: 6.0
 +// AUTO-SCAFFOLDED by react-native spm scaffold — safe to edit & commit via patch-package.
-+// AUTO-SCAFFOLDED-VERSION: 19
-+// Cache slot: 0.87.0/dual-flavor
++// AUTO-SCAFFOLDED-VERSION: 22
++// Cache slot: 0.89.0/dual-flavor
 +// Edit the contents below if needed and re-run `npx patch-package <dep-name>`
 +// to persist across `npm install`. To regenerate from the podspec, remove
 +// this file (or just this marker) and re-run `npx react-native spm scaffold`.
@@ -17,23 +16,43 @@ index 0000000..9747084
 +// and cache slot, and any node_modules relayout reinstalls this package
 +// (dropping the file) anyway.
 +
-+import PackageDescription
-+
-+let package = Package(
-+    name: "ReactNativeSafeAreaContext",
-+    platforms: [.iOS(.v15)],
-+    products: [
-+        .library(name: "ReactNativeSafeAreaContext", targets: ["ReactNativeSafeAreaContext"]),
-+    ],
-+    dependencies: [
-+        .package(name: "ReactNative", path: "../../../../xcframeworks"),
-+        .package(name: "React-GeneratedCode", path: "../../../ios"),
-+    ],
-+    targets: [
-+        .target(
-+            name: "ReactNativeSafeAreaContext",
+ import PackageDescription
+ 
+-// Swift Package Manager support for React Native's SwiftPM autolinking
+-// (react-native >= 0.87). CocoaPods users are unaffected; see the podspec.
+-// The two React Native packages are resolved by the autolinker relative to
+-// build/generated/autolinking/libs/ReactNativeSafeAreaContext in the app.
+ let package = Package(
+-    name: "ReactNativeSafeAreaContext",
+-    platforms: [.iOS(.v15)],
++    name: "react-native-safe-area-context",
++    platforms: [.iOS("15.6")],
+     products: [
+-        .library(name: "ReactNativeSafeAreaContext", targets: ["ReactNativeSafeAreaContext"]),
++        .library(name: "react-native-safe-area-context", targets: ["react-native-safe-area-context"]),
+     ],
+     dependencies: [
+         .package(name: "ReactNative", path: "../../../../xcframeworks"),
+@@ -17,32 +25,48 @@ let package = Package(
+     ],
+     targets: [
+         .target(
+-            name: "ReactNativeSafeAreaContext",
+-            dependencies: [
+-                .product(name: "ReactHeaders", package: "ReactNative"),
+-                .product(name: "ReactNativeHeaders", package: "ReactNative"),
+-                .product(name: "ReactNativeDependenciesHeaders", package: "ReactNative"),
+-                .product(name: "ReactAppHeaders", package: "React-GeneratedCode"),
+-            ],
++            name: "react-native-safe-area-context",
 +            dependencies: [.product(name: "ReactHeaders", package: "ReactNative"), .product(name: "ReactNativeHeaders", package: "ReactNative"), .product(name: "ReactNativeDependenciesHeaders", package: "ReactNative"), .product(name: "ReactAppHeaders", package: "React-GeneratedCode")],
-+            path: ".",
+             path: ".",
+-            exclude: ["ios/RNSafeAreaContext.xcodeproj"],
+-            sources: ["ios", "common/cpp"],
+-            publicHeadersPath: "ios",
+-            cSettings: [
+-                .headerSearchPath("common/cpp"),
+-                .headerSearchPath("ios"),
 +            sources: [
 +                "common/cpp/react/renderer/components/safeareacontext/RNCSafeAreaViewComponentDescriptor.h",
 +                "common/cpp/react/renderer/components/safeareacontext/RNCSafeAreaViewShadowNode.cpp",
@@ -68,15 +87,25 @@ index 0000000..9747084
 +                "ios/RNCSafeAreaViewManager.m",
 +                "ios/RNCSafeAreaViewMode.h",
 +                "ios/RNCSafeAreaViewMode.m",
-+            ],
+             ],
+-            cxxSettings: [
+-                .headerSearchPath("common/cpp"),
+-                .headerSearchPath("ios"),
+-                .define("DEBUG", .when(configuration: .debug)),
+-                .define("NDEBUG", .when(configuration: .release)),
+-            ],
+-            linkerSettings: [
+-                .linkedFramework("UIKit"),
+-                .linkedFramework("Foundation"),
+-                .linkedFramework("CoreGraphics"),
+-            ]
 +            publicHeadersPath: "ios",
-+            cSettings: [.headerSearchPath("common/cpp"), .headerSearchPath("common/cpp/react/renderer/components/safeareacontext"), .headerSearchPath("ios/Fabric"), .headerSearchPath("ios"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"])],
-+            cxxSettings: [.headerSearchPath("common/cpp"), .headerSearchPath("common/cpp/react/renderer/components/safeareacontext"), .headerSearchPath("ios/Fabric"), .headerSearchPath("ios"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"]), .define("DEBUG", .when(configuration: .debug)), .define("NDEBUG", .when(configuration: .release))],
++            cSettings: [.define("RCT_NEW_ARCH_ENABLED", to: "1"), .headerSearchPath("common/cpp"), .headerSearchPath("common/cpp/react/renderer/components/safeareacontext"), .headerSearchPath("ios/Fabric"), .headerSearchPath("ios"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"])],
++            cxxSettings: [.define("RCT_NEW_ARCH_ENABLED", to: "1"), .headerSearchPath("common/cpp"), .headerSearchPath("common/cpp/react/renderer/components/safeareacontext"), .headerSearchPath("ios/Fabric"), .headerSearchPath("ios"), .headerSearchPath("."), .unsafeFlags(["-include", "react-native-spm-prefix.h"]), .define("DEBUG", .when(configuration: .debug)), .define("NDEBUG", .when(configuration: .release))],
 +            linkerSettings: [.linkedFramework("UIKit"), .linkedFramework("Foundation"), .linkedFramework("CoreGraphics")]
-+        ),
-+    ],
-+    cxxLanguageStandard: .cxx20
-+)
+         ),
+     ],
+     cxxLanguageStandard: .cxx20
 diff --git a/node_modules/react-native-safe-area-context/react-native-spm-prefix.h b/node_modules/react-native-safe-area-context/react-native-spm-prefix.h
 new file mode 100644
 index 0000000..af5cea0
