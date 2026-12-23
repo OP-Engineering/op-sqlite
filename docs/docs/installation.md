@@ -70,7 +70,9 @@ SQLite is very customizable on compilation level. op-sqlite also allows you add 
     // "libsql": true,
     // "turso": true,
     // "sqliteVec": true,
-    // "tokenizers": ["simple_tokenizer"]
+    // "tokenizers": ["simple_tokenizer"],
+    // "opensslVersion": "3.5.10-1",
+    // "opensslArtifact": "io.github.ronickg:openssl:3.5.10-1"
   }
 }
 ```
@@ -86,6 +88,8 @@ All keys are optional, only turn on the features you want:
 - `rtree` enables the [rtree extension](https://www.sqlite.org/rtree.html)
 - `sqliteVec` enables [sqlite-vec](https://github.com/asg017/sqlite-vec), an extension for RAG embeddings
 - `turso` switches the backend to Turso SDK kit and enables `openRemote`, `openSync` and `sync` APIs for remote/sync workflows.
+- `opensslVersion` (Android, SQLCipher only) sets the version of the prebuilt OpenSSL that SQLCipher links against. op-sqlite uses `io.github.ronickg:openssl` from Maven Central, by default `3.5.10-1` from the OpenSSL 3.5 LTS line. Set this to move to a patched build without waiting for an op-sqlite release, for example `"opensslVersion": "3.5.11-1"` once that is published.
+- `opensslArtifact` (Android, SQLCipher only) replaces the whole OpenSSL Maven coordinate (`group:name:version`). The artifact must be an AAR with a [prefab](https://developer.android.com/build/native-dependencies) package named `openssl` that contains a `crypto` module. Use either `opensslVersion` or `opensslArtifact`, not both. On iOS OpenSSL comes from the `OpenSSL-Universal` pod, and these keys have no effect.
 
 Some combination of features are not allowed. For example `sqlcipher` and `iosSqlite` since they are fundamentally different sources. In this cases you will get an error while doing a pod install or during the Android build.
 
