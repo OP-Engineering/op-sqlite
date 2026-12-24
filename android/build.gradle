@@ -61,6 +61,11 @@ def enableFTS5 = false
 def useSqliteVec = false
 def enableRtree = false
 def tokenizers = []
+// Prebuilt OpenSSL used by SQLCipher on Android. 3.5 is the OpenSSL LTS line
+// (supported until 2030-04-08). Apps can point at a different build with the
+// opensslVersion or opensslArtifact keys in the op-sqlite package.json config.
+def defaultOpensslGroupAndName = "io.github.ronickg:openssl"
+def opensslArtifact = "${defaultOpensslGroupAndName}:3.5.10-1"
 
 // On the example app, the package.json is located at the root of the project
 // On the user app, the package.json is located at the root of the node_modules directory
@@ -101,6 +106,27 @@ if(opsqliteConfig) {
   useTurso = !!opsqliteConfig["turso"]
   enableRtree = !!opsqliteConfig["rtree"]
   tokenizers = opsqliteConfig["tokenizers"] ? opsqliteConfig["tokenizers"] : []
+
+  def opensslVersionConfig = opsqliteConfig["opensslVersion"]
+  def opensslArtifactConfig = opsqliteConfig["opensslArtifact"]
+  if (opensslVersionConfig != null && opensslArtifactConfig != null) {
+    throw new GradleException("[OP-SQLITE] Error: opensslVersion and opensslArtifact are mutually exclusive. Set opensslVersion to change the version of ${defaultOpensslGroupAndName}, or opensslArtifact to use a different artifact.")
+  }
+  if (opensslVersionConfig != null) {
+    if (!(opensslVersionConfig instanceof String) || opensslVersionConfig.trim().isEmpty() || opensslVersionConfig.contains(":")) {
+      throw new GradleException("[OP-SQLITE] Error: opensslVersion must be a version string such as \"3.5.10-1\", got: ${opensslVersionConfig}")
+    }
+    opensslArtifact = "${defaultOpensslGroupAndName}:${opensslVersionConfig.trim()}"
+  }
+  if (opensslArtifactConfig != null) {
+    if (!(opensslArtifactConfig instanceof String) || opensslArtifactConfig.trim().split(":").length != 3 || opensslArtifactConfig.trim().split(":").any { it.isEmpty() }) {
+      throw new GradleException("[OP-SQLITE] Error: opensslArtifact must be a Maven coordinate in the form \"group:name:version\", got: ${opensslArtifactConfig}")
+    }
+    opensslArtifact = opensslArtifactConfig.trim()
+  }
+  if ((opensslVersionConfig != null || opensslArtifactConfig != null) && !useSQLCipher) {
+    println "[OP-SQLITE] opensslVersion/opensslArtifact is ignored because sqlcipher is not enabled."
+  }
 }
 
 if(useLibsql && useTurso) {
@@ -108,7 +134,7 @@ if(useLibsql && useTurso) {
 }
 
 if(useSQLCipher) {
-  println "[OP-SQLITE] using sqlcipher."
+  println "[OP-SQLITE] using sqlcipher with ${opensslArtifact}."
 } else if(useTurso) {
   println "[OP-SQLITE] using turso backend."
 } else if(useLibsql) {
@@ -317,7 +343,7 @@ dependencies {
   implementation "com.facebook.react:react-android"
   implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
   if (useSQLCipher) {
-    implementation('io.github.ronickg:openssl:3.6.2-3')
+    implementation(opensslArtifact)
   }
 }
 

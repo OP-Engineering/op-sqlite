@@ -4,6 +4,11 @@ sidebar_position: 11
 
 # API Changes
 
+## 19.1.0
+
+- Android: SQLCipher now links against OpenSSL 3.5 (`io.github.ronickg:openssl:3.5.10-1`), the LTS line supported until 2030-04-08, instead of 3.6.2. OpenSSL 3.6 reached end of support on 2026-11-01. If you forced a different OpenSSL through a Gradle `resolutionStrategy`, check that it still applies, or move it to the new keys below.
+- Android: added the `opensslVersion` and `opensslArtifact` keys to the `op-sqlite` `package.json` config. They let you move to a patched OpenSSL build without waiting for an op-sqlite release. `opensslVersion` changes only the version of `io.github.ronickg:openssl`, and `opensslArtifact` replaces the whole `group:name:version` coordinate. Setting both fails the build. Both keys only apply when `sqlcipher` is on. See [Configuration](./installation.md#configuration).
+
 ## 19.0.0
 
 - Errors coming from SQLite now carry their result codes: rejected/thrown `Error`s from `execute`, `executeSync`, `executeRaw`, `executeRawSync`, `executeBatch`, `prepareStatement`, `attach`, `detach`, `loadExtension` and `open` expose `code` (primary) and `extendedCode` (extended), and both are repeated in the message. Only the plain SQLite3 and SQLCipher backends report them; libsql, Turso, web and node only expose a message. See [Error codes](./api.md#error-codes).
