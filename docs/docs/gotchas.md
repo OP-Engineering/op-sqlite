@@ -77,7 +77,7 @@ As for trying to assign any object to a property, unfortunately, won't work.
 results._array[0].newProp = { foo: 'bar' };
 ```
 
-On the C++ side properties need to be [stored](https://github.com/OP-Engineering/op-sqlite/blob/main/cpp/DumbHostObject.cpp?rgh-link-date=2024-03-09T07%3A31%3A31Z#L62) and [cast to C++ types](https://github.com/OP-Engineering/op-sqlite/blob/main/cpp/utils.cpp?rgh-link-date=2024-03-09T07%3A31%3A31Z#L64). Mostly to prevent race conditions and de-allocation between the JS Runtime and C++. Basically, not a bug, but rather a limitation of HostObjects.
+On the C++ side properties need to be [stored](https://github.com/OP-Engineering/op-sqlite/blob/main/cpp/OPDumbHostObject.cpp#L50) and [cast to C++ types](https://github.com/OP-Engineering/op-sqlite/blob/main/cpp/OPUtils.cpp#L82). Mostly to prevent race conditions and de-allocation between the JS Runtime and C++. Basically, not a bug, but rather a limitation of HostObjects.
 
 You might want to try to create a completely new pure JS object to achieve this:
 
