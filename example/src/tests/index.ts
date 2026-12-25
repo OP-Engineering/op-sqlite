@@ -1,4 +1,5 @@
 import "./blob";
+import "./close";
 import "./constants";
 import "./dbsetup";
 import "./errorCodes";

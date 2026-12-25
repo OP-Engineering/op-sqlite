@@ -5,9 +5,18 @@
 
 namespace opsqlite {
 
-WorkerThread::WorkerThread() : thread(&WorkerThread::do_work, this) {
-  thread_id = thread.get_id();
-}
+namespace {
+// The WorkerThread whose thread this is, set when that thread starts.
+// shutdown() checks it to tell whether it runs on the worker's own thread.
+// Comparing std::thread::ids did that wrong: once the worker is joined the
+// system may give its id to another thread, for instance the one on which
+// Hermes' garbage collector later destroys the WorkerThread, and that thread
+// was taken for the worker (#496). A thread_local belongs to its thread and
+// ends with it, so a new thread always starts with nullptr here.
+thread_local const WorkerThread *current_worker = nullptr;
+} // namespace
+
+WorkerThread::WorkerThread() : thread(&WorkerThread::do_work, this) {}
 
 // Joins the thread so the process (or in our RN case, this
 // main-thread/runtime generation) can exit gracefully. A no-op when shutdown()
@@ -17,7 +26,7 @@ WorkerThread::~WorkerThread() { shutdown(); }
 void WorkerThread::shutdown() {
   // Checked before call_once: on the worker thread it could otherwise block on
   // another caller's join of this very thread.
-  if (std::this_thread::get_id() == thread_id) {
+  if (current_worker == this) {
     throw std::system_error(
         std::make_error_code(std::errc::resource_deadlock_would_occur),
         "[op-sqlite] WorkerThread::shutdown() called from its own thread");
@@ -55,6 +64,7 @@ void WorkerThread::queue_work(const std::function<void(void)> &task) {
 }
 
 void WorkerThread::do_work() {
+  current_worker = this;
 #if defined(__APPLE__)
   // A std::thread on Apple platforms does not inherit the quality of service
   // of the thread that created it, so this one ran at DEFAULT and, on a busy

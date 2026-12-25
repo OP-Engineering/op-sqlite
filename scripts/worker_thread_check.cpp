@@ -6,6 +6,12 @@
 //
 // Every check runs under a watchdog: a hang (a join that never completes) is
 // reported as a failure instead of stalling the run.
+//
+// Do not add a check for #496 (a WorkerThread destroyed on another thread after
+// shutdown(), as Hermes' garbage collector does) and do not run its reproducer
+// on macOS: run directly on a Mac, it crashed macOS itself, not just the
+// process. It is covered by the "Close" tests in example/src/tests, which run
+// in the example app on a simulator or emulator.
 #include "OPWorkerThread.hpp"
 
 #include <atomic>
