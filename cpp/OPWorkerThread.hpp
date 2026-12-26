@@ -65,9 +65,6 @@ private:
   // it fails to start, nothing else needs cleaning up.
   std::thread thread;
 
-  // Written only by the constructor, so shutdown() can read it without a lock
-  std::thread::id thread_id;
-
   // The thread's loop: runs queued tasks until shut down and drained
   void do_work();
 };
